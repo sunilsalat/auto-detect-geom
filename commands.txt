@@ -1,0 +1,11 @@
+# Import facility layer
+ogr2ogr -f "PostgreSQL" PG:"host=postgres dbname=rtls user=postgres password=postgres" \
+    /data/facility.dxf -nln facilities -lco GEOMETRY_NAME=geom -sql "SELECT * FROM layer_facility"
+
+# Import floor maps
+ogr2ogr -f "PostgreSQL" PG:"host=postgres dbname=rtls user=postgres password=postgres" \
+    /data/floor_maps.dxf -nln floor_maps -lco GEOMETRY_NAME=geom -sql "SELECT * FROM layer_floormap"
+
+# Import zones
+ogr2ogr -f "PostgreSQL" PG:"host=postgres dbname=rtls user=postgres password=postgres" \
+    /data/zones.dxf -nln zones -lco GEOMETRY_NAME=geom -sql "SELECT * FROM layer_zone"

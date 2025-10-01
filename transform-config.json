@@ -1,0 +1,29 @@
+{
+  "description": "Georeferencing control points - map CAD coordinates to real-world lat/lon",
+  "controlPoints": [
+    {
+      "name": "Point 1 - Bottom Left",
+      "cadX": 0,
+      "cadY": 0,
+      "lat": 22.121260358542674,
+      "lon":  73.18228568082027
+    },
+    {
+      "name": "Point 2 - Top Left",
+      "cadX": 0,
+      "cadY": 200,
+      "lat": 22.121207077986973, 
+      "lon": 73.1825709964922
+    },
+    {
+      "name": "Point 3 - Top Right",
+      "cadX": 200,
+      "cadY": 100,
+      "lat": 22.121502732581064, 
+      "lon": 73.1826341493682
+    }
+  ],
+  "sourceCRS": "LOCAL",
+  "targetCRS": "EPSG:4326"
+}
+

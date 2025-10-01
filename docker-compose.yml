@@ -1,0 +1,27 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgis/postgis:15-3.4
+    container_name: rtls-postgis
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rtls
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  gdal-import:
+    image: osgeo/gdal:alpine-small-3.6.3
+    container_name: gdal-import
+    depends_on:
+      - postgres
+    volumes:
+      - ./data:/data
+      - ./import.sh:/import.sh
+    entrypoint: ["/bin/sh", "/import.sh"]
+
+volumes:
+  pg_data:

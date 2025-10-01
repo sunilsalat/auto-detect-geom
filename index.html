@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTLS Geometry Viewer</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            overflow-y: auto;
+            border-right: 1px solid #dee2e6;
+        }
+        
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+        
+        .layer-control {
+            margin-bottom: 1.5rem;
+        }
+        
+        .layer-control h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: #6c757d;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .layer-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        
+        .layer-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .layer-item.active {
+            border-color: #007bff;
+            background: #f0f8ff;
+        }
+        
+        .layer-item input[type="checkbox"] {
+            margin-right: 0.75rem;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+        
+        .layer-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 0.75rem;
+            border: 1px solid #dee2e6;
+        }
+        
+        .layer-info {
+            flex: 1;
+        }
+        
+        .layer-name {
+            font-weight: 500;
+            color: #212529;
+        }
+        
+        .layer-count {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        .stats {
+            background: white;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1.5rem;
+        }
+        
+        .stats h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            color: #6c757d;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #495057;
+            font-size: 0.875rem;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            color: #212529;
+        }
+        
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+        }
+        
+        .loading.hidden {
+            display: none;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🗺️ RTLS Geometry Viewer</h1>
+    </header>
+    
+    <div class="loading" id="loading">
+        <div>Loading geometries...</div>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="layer-control">
+                <h3>Layers</h3>
+                <div id="error" class="error" style="display: none;"></div>
+                
+                <div class="layer-item active" data-layer="facility">
+                    <input type="checkbox" id="layer-facility" checked>
+                    <div class="layer-color" style="background: #e74c3c;"></div>
+                    <div class="layer-info">
+                        <div class="layer-name">Facility</div>
+                        <div class="layer-count" id="count-facility">0 features</div>
+                    </div>
+                </div>
+                
+                <div class="layer-item active" data-layer="floormap">
+                    <input type="checkbox" id="layer-floormap" checked>
+                    <div class="layer-color" style="background: #3498db;"></div>
+                    <div class="layer-info">
+                        <div class="layer-name">Floor Map</div>
+                        <div class="layer-count" id="count-floormap">0 features</div>
+                    </div>
+                </div>
+                
+                <div class="layer-item active" data-layer="zone">
+                    <input type="checkbox" id="layer-zone" checked>
+                    <div class="layer-color" style="background: #2ecc71;"></div>
+                    <div class="layer-info">
+                        <div class="layer-name">Zones</div>
+                        <div class="layer-count" id="count-zone">0 features</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Total Features:</span>
+                    <span class="stat-value" id="total-features">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Visible Layers:</span>
+                    <span class="stat-value" id="visible-layers">3</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="map"></div>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Layer colors
+        const layerColors = {
+            facility: '#e74c3c',
+            floormap: '#3498db',
+            zone: '#2ecc71'
+        };
+        
+        // Initialize map (starting with a default view)
+        const map = L.map('map').setView([0, 0], 2);
+        
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Store layer groups
+        const layerGroups = {
+            facility: L.layerGroup().addTo(map),
+            floormap: L.layerGroup().addTo(map),
+            zone: L.layerGroup().addTo(map)
+        };
+        
+        // Style function for geometries
+        function getStyle(layerType) {
+            return {
+                color: layerColors[layerType],
+                weight: 3,
+                opacity: 0.8,
+                fillColor: layerColors[layerType],
+                fillOpacity: 0.2
+            };
+        }
+        
+        // Fetch and display geometries
+        async function loadGeometries() {
+            try {
+                const response = await fetch('http://localhost:3000/api/geojson');
+                if (!response.ok) throw new Error('Failed to fetch data');
+                
+                const geojson = await response.json();
+                
+                // Clear existing layers
+                Object.values(layerGroups).forEach(group => group.clearLayers());
+                
+                // Count features by type
+                const counts = { facility: 0, floormap: 0, zone: 0 };
+                
+                // Add features to appropriate layer groups
+                geojson.features.forEach(feature => {
+                    const layerType = feature.properties.type;
+                    counts[layerType]++;
+                    
+                    const layer = L.geoJSON(feature, {
+                        style: getStyle(layerType),
+                        onEachFeature: function(feature, layer) {
+                            layer.bindPopup(`
+                                <strong>Type:</strong> ${feature.properties.type}<br>
+                                <strong>Layer:</strong> ${feature.properties.layer}
+                            `);
+                        }
+                    });
+                    
+                    layerGroups[layerType].addLayer(layer);
+                });
+                
+                // Update counts
+                document.getElementById('count-facility').textContent = 
+                    `${counts.facility} feature${counts.facility !== 1 ? 's' : ''}`;
+                document.getElementById('count-floormap').textContent = 
+                    `${counts.floormap} feature${counts.floormap !== 1 ? 's' : ''}`;
+                document.getElementById('count-zone').textContent = 
+                    `${counts.zone} feature${counts.zone !== 1 ? 's' : ''}`;
+                document.getElementById('total-features').textContent = 
+                    counts.facility + counts.floormap + counts.zone;
+                
+                // Fit map to bounds if there are features
+                if (geojson.features.length > 0) {
+                    const bounds = L.geoJSON(geojson).getBounds();
+                    map.fitBounds(bounds, { padding: [50, 50] });
+                }
+                
+                document.getElementById('loading').classList.add('hidden');
+            } catch (error) {
+                console.error('Error loading geometries:', error);
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error').textContent = 
+                    'Error loading data: ' + error.message;
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+        
+        // Layer toggle functionality
+        document.querySelectorAll('.layer-item').forEach(item => {
+            const checkbox = item.querySelector('input[type="checkbox"]');
+            const layerType = item.dataset.layer;
+            
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    layerGroups[layerType].addTo(map);
+                    item.classList.add('active');
+                } else {
+                    map.removeLayer(layerGroups[layerType]);
+                    item.classList.remove('active');
+                }
+                
+                // Update visible layers count
+                const visibleCount = document.querySelectorAll('.layer-item input:checked').length;
+                document.getElementById('visible-layers').textContent = visibleCount;
+            });
+            
+            // Toggle checkbox when clicking the item
+            item.addEventListener('click', function(e) {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                    checkbox.dispatchEvent(new Event('change'));
+                }
+            });
+        });
+        
+        // Load geometries on page load
+        loadGeometries();
+    </script>
+</body>
+</html>
+
